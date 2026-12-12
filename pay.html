@@ -1,1 +1,751 @@
-{"success":false,"offlineFallback":true}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Secure UPI Checkout · BLAZE VIP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #09090B;
+      --surface: #121216;
+      --surface-elevated: #18181E;
+      --border: #25252D;
+      --border-strong: #32323E;
+      --text: #F4F4F5;
+      --text-muted: #A1A1AA;
+      --accent: #D11634;
+      --accent-hover: #E11D48;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .page-shell { min-height: 100vh; display: flex; flex-direction: column; }
+
+    .topbar { border-bottom: 1px solid var(--border); background: rgba(9,9,11,0.92); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 980px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo { width: 34px; height: 34px; border-radius: 999px; object-fit: cover; border: 1.5px solid var(--accent); background: #09090B; flex-shrink: 0; }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); white-space: nowrap; }
+    .top-meta { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+    .timer-text { color: #F4F4F5; font-weight: 700; }
+    .timer-text.urgent { color: #F87171; }
+
+    .container { max-width: 980px; width: 100%; margin: 0 auto; padding: 22px 16px 48px; flex: 1; }
+    .checkout-grid { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+    @media (min-width: 860px) {
+      .container { padding: 34px 24px 56px; }
+      .checkout-grid { grid-template-columns: 1.15fr 0.85fr; gap: 24px; }
+    }
+
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px; }
+    @media (min-width: 640px) { .panel { padding: 26px; } }
+    .divider { height: 1px; background: var(--border); margin: 18px 0; }
+
+    .order-kicker { font-size: 13px; color: var(--text-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .amount-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+    .amount-value { font-size: clamp(32px, 6vw, 42px); font-weight: 800; letter-spacing: -0.03em; color: #FFFFFF; line-height: 1.1; }
+    .copy-mini { min-height: 38px; padding: 7px 13px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface-elevated); color: var(--text); font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 150ms ease, border-color 150ms ease; white-space: nowrap; }
+    .copy-mini:hover { background: #22222A; border-color: #444454; }
+    .copy-mini.copied { border-color: rgba(16,185,129,0.55); background: rgba(16,185,129,0.14); color: #6EE7B7; }
+    .copy-mini:focus-visible, .btn-primary:focus-visible, .app-btn:focus-visible, .seg-btn:focus-visible, .verify-btn:focus-visible, .utr-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Highlighted Payee Copy Box (Zero-Decline PhonePe / GPay) */
+    .payee-box { margin-top: 16px; padding: 14px; border-radius: 14px; background: #0B0B0F; border: 1px solid var(--border-strong); display: flex; flex-direction: column; gap: 10px; }
+    .payee-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .payee-label { font-size: 11.5px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; display: block; }
+    .payee-value { font-size: 15px; font-weight: 700; color: #FFFFFF; word-break: break-all; }
+
+    /* Mode Segmented Selector */
+    .mode-wrap { margin-top: 16px; }
+    .mode-label { font-size: 12.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; display: block; }
+    .seg-group { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 12px; background: #0B0B0E; border: 1px solid var(--border); }
+    .seg-btn { min-height: 44px; padding: 8px 10px; border-radius: 9px; border: none; background: transparent; color: var(--text-muted); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 150ms ease, color 150ms ease; line-height: 1.25; }
+    .seg-btn.active { background: var(--surface-elevated); color: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.4); }
+    .mode-hint { margin: 10px 0 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.55; }
+    .mode-hint strong { color: #E4E4E7; font-weight: 600; }
+
+    .btn-primary { width: 100%; min-height: 52px; margin-top: 16px; padding: 14px 20px; border-radius: 14px; border: none; background: var(--accent); color: #FFFFFF; font-family: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: background 150ms ease, transform 120ms ease; text-decoration: none; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:active { transform: scale(0.99); }
+
+    .section-title { font-size: 14px; font-weight: 700; color: var(--text); margin: 0 0 10px; }
+    .apps-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 480px) { .apps-grid { grid-template-columns: repeat(3, 1fr); } }
+    .app-btn { min-height: 52px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-elevated); color: var(--text); font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: border-color 150ms ease, background 150ms ease, transform 120ms ease; white-space: nowrap; }
+    .app-btn:hover { border-color: #464656; background: #1F1F28; }
+    .app-btn:active { transform: scale(0.98); }
+    .app-mark { width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #FFFFFF; flex-shrink: 0; }
+
+    .guide-banner { margin-top: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(16,185,129,0.35); background: rgba(16,185,129,0.08); color: #D1FAE5; font-size: 12.5px; line-height: 1.55; display: none; }
+    .guide-banner.show { display: block; }
+
+    .utr-input { width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border-strong); background: #0B0B0E; color: #FFFFFF; font-size: 15px; letter-spacing: 0.08em; transition: border-color 150ms ease; }
+    .utr-input::placeholder { color: #71717A; letter-spacing: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13.5px; }
+    .utr-input:focus { border-color: var(--accent); outline: none; }
+    .verify-btn { width: 100%; min-height: 48px; margin-top: 12px; padding: 12px 18px; border-radius: 12px; border: 1px solid #059669; background: #059669; color: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 150ms ease, opacity 150ms ease; }
+    .verify-btn:hover { background: #10B981; }
+    .verify-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .status-box { margin-top: 14px; padding: 13px 14px; border-radius: 12px; font-size: 13px; line-height: 1.55; border: 1px solid var(--border); background: #0E0E12; color: var(--text-muted); display: none; }
+    .status-box.show { display: block; }
+    .status-box.ok { border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.1); color: #A7F3D0; }
+    .status-box.warn { border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.1); color: #FDE68A; }
+    .status-box.err { border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.1); color: #FECACA; }
+
+    .qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .qr-frame { background: #FFFFFF; padding: 14px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; }
+    .qr-frame img { width: 196px; height: 196px; display: block; border-radius: 6px; }
+    .qr-caption { font-size: 12.5px; color: var(--text-muted); text-align: center; line-height: 1.5; margin: 0; }
+    .btn-secondary { width: 100%; min-height: 44px; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface-elevated); color: var(--text); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background 150ms ease, border-color 150ms ease; }
+    .btn-secondary:hover { background: #22222A; border-color: #4A4A5A; }
+
+    .state-card { max-width: 480px; margin: 28px auto; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 32px 24px; text-align: center; }
+    .state-icon { width: 56px; height: 56px; border-radius: 999px; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; }
+    .state-icon.success { background: rgba(16,185,129,0.16); color: #34D399; border: 1px solid rgba(16,185,129,0.4); }
+    .state-icon.expired { background: rgba(239,68,68,0.16); color: #F87171; border: 1px solid rgba(239,68,68,0.4); }
+    .spinner { width: 34px; height: 34px; border: 3px solid #27272A; border-top-color: var(--accent); border-radius: 999px; animation: spin 0.8s linear infinite; margin: 0 auto 14px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .footer-links { max-width: 980px; margin: 0 auto; padding: 0 20px 32px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--text-muted); }
+    .footer-links a { color: #E4E4E7; text-decoration: none; font-weight: 600; }
+    .footer-links a:hover { text-decoration: underline; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <img id="brandLogoImg" src="https://localhost:3000/assets/aistudio/file_00000000f9848211a74a9da2aa6a46a9_cbc062de.png" alt="BLAZE VIP" class="brand-logo" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
+          <span id="brandTitleText" class="brand-title">BLAZE VIP Pay</span>
+        </div>
+        <div class="top-meta">
+          <span id="topOrderId" class="mono">#...</span>
+          <span aria-hidden="true">·</span>
+          <span id="timerDisplay" class="mono timer-text">--:--</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Loading State (used on white-label static GitHub Pages host) -->
+      <section id="loadingView" class="state-card ">
+        <div class="spinner"></div>
+        <h1 style="margin:0 0 8px;font-size:19px;font-weight:700;">Loading Payment Order</h1>
+        <p style="margin:0;font-size:13.5px;color:#A1A1AA;">Fetching live UPI checkout details...</p>
+      </section>
+
+      <!-- Not Found / Error State -->
+      <section id="errorView" class="state-card hidden">
+        <div class="state-icon expired">!</div>
+        <h1 id="errorTitle" style="margin:0 0 8px;font-size:21px;font-weight:800;">Order Not Found</h1>
+        <p id="errorDesc" style="margin:0 0 22px;font-size:14px;color:#A1A1AA;line-height:1.6;">
+          Please open this payment page using the Pay button inside our official Telegram bot.
+        </p>
+        <a id="errorBackLink" href="https://t.me/GulamHussainAttari" class="btn-primary" style="margin-top:0;">Open Telegram Support</a>
+      </section>
+
+      <!-- Verified State -->
+      <section id="verifiedView" class="state-card hidden">
+        <div class="state-icon success">✓</div>
+        <h1 style="margin:0 0 8px;font-size:22px;font-weight:800;">Payment Verified</h1>
+        <p id="verifiedDesc" style="margin:0 0 20px;font-size:14px;color:#A1A1AA;line-height:1.6;">
+          
+        </p>
+        <div id="verifiedUtrLine" class="mono" style="margin-bottom:22px;font-size:13px;color:#D4D4D8;">
+          
+        </div>
+        <a id="verifiedReturnBtn" href="https://t.me/GulamHussainAttari" class="btn-primary" style="margin-top:0;">Return to Telegram Bot</a>
+      </section>
+
+      <!-- Expired State -->
+      <section id="expiredView" class="state-card hidden">
+        <div class="state-icon expired">!</div>
+        <h1 style="margin:0 0 8px;font-size:22px;font-weight:800;">Payment Session Expired</h1>
+        <p id="expiredDesc" style="margin:0 0 18px;font-size:14px;color:#A1A1AA;line-height:1.6;">
+          This payment session expired. Start a new order in Telegram.
+        </p>
+        <p style="margin:0 0 22px;font-size:13px;color:#71717A;line-height:1.5;">
+          If money was already debited, send your 12-digit UTR to <strong id="expiredSupportHandle" style="color:#E4E4E7;">@GulamHussainAttari</strong>.
+        </p>
+        <a id="expiredReturnBtn" href="https://t.me/GulamHussainAttari" class="btn-primary" style="margin-top:0;">Back to Telegram Bot</a>
+      </section>
+
+      <!-- Active Checkout Grid -->
+      <div id="activeCheckout" class="checkout-grid hidden">
+        <section class="panel">
+          <div class="order-kicker">
+            <span id="orderTitleEl">VIP Order</span>
+            <span aria-hidden="true">·</span>
+            <span>All UPI Apps Supported</span>
+          </div>
+
+          <div class="amount-row">
+            <div id="amountValueEl" class="amount-value mono">₹0.00</div>
+            <button type="button" id="copyAmountBtn" class="copy-mini">Copy Amount</button>
+          </div>
+
+          <!-- Zero-Decline Payee Credentials (1-Tap Copy UPI ID & Mobile Number) -->
+          <div class="payee-box">
+            <div class="payee-line">
+              <div>
+                <span class="payee-label">UPI ID (Works in PhonePe / GPay / Paytm / FamPay)</span>
+                <span id="upiIdDisplay" class="payee-value mono"></span>
+              </div>
+              <button type="button" id="copyUpiBtn" class="copy-mini">Copy UPI ID</button>
+            </div>
+            <div id="mobileRow" class="payee-line hidden" style="padding-top:10px;border-top:1px solid #1E1E26;">
+              <div>
+                <span class="payee-label">Payee Mobile Number · <span id="payeeNameInline"></span></span>
+                <span id="mobileDisplay" class="payee-value mono"></span>
+              </div>
+              <button type="button" id="copyMobileBtn" class="copy-mini">Copy Number</button>
+            </div>
+          </div>
+
+          <!-- Smart Anti-Decline Mode Toggle -->
+          <div class="mode-wrap">
+            <span class="mode-label">Payment Launch Method</span>
+            <div class="seg-group" role="tablist" aria-label="Payment Launch Method">
+              <button type="button" id="modeSafeBtn" class="seg-btn active" role="tab">
+                Zero-Decline (Copy &amp; Open App)
+              </button>
+              <button type="button" id="modeIntentBtn" class="seg-btn " role="tab">
+                Direct UPI Link (FamPay / Merchant)
+              </button>
+            </div>
+            <p id="modeHint" class="mode-hint"></p>
+          </div>
+
+          <div id="launchGuideBanner" class="guide-banner" role="status" aria-live="polite"></div>
+
+          <h2 class="section-title" style="margin-top:18px;">Tap your UPI app to pay</h2>
+          <div class="apps-grid">
+            <button type="button" class="app-btn" data-upi-app="phonepe">
+              <span class="app-mark" style="background:#5F259F;">Pe</span>
+              <span>PhonePe</span>
+            </button>
+            <button type="button" class="app-btn" data-upi-app="gpay">
+              <span class="app-mark" style="background:#1A73E8;">G</span>
+              <span>Google Pay</span>
+            </button>
+            <button type="button" class="app-btn" data-upi-app="paytm">
+              <span class="app-mark" style="background:#00BAF2;color:#082F49;">Pm</span>
+              <span>Paytm</span>
+            </button>
+            <button type="button" class="app-btn" data-upi-app="fampay">
+              <span class="app-mark" style="background:#F59E0B;color:#111827;">F</span>
+              <span>FamPay</span>
+            </button>
+            <button type="button" class="app-btn" data-upi-app="bhim">
+              <span class="app-mark" style="background:#15803D;">B</span>
+              <span>BHIM</span>
+            </button>
+            <button type="button" class="app-btn" data-upi-app="any">
+              <span class="app-mark" style="background:#3F3F46;">UPI</span>
+              <span>Other App</span>
+            </button>
+          </div>
+        </section>
+
+        <aside style="display:flex;flex-direction:column;gap:20px;">
+          <section class="panel">
+            <h2 class="section-title" style="margin-bottom:6px;">Verify Payment via Gmail</h2>
+            <p style="margin:0 0 14px;font-size:13px;color:#A1A1AA;line-height:1.55;">
+              Paid via PhonePe, Google Pay, Paytm, or FamPay? Tap verify below — our server checks Gmail payment alerts live and credits your account automatically.
+            </p>
+
+            <label for="utrInput" style="display:block;font-size:12.5px;font-weight:600;color:#D4D4D8;margin-bottom:6px;">
+              12-Digit UTR / UPI Ref No. (Optional — makes matching instant)
+            </label>
+            <input
+              id="utrInput"
+              type="text"
+              inputmode="numeric"
+              maxlength="12"
+              autocomplete="off"
+              class="utr-input mono"
+              placeholder="e.g. 503289104829 (or leave blank to auto-detect)"
+            />
+
+            <button type="button" id="verifyNowBtn" class="verify-btn">
+              <span>I Have Paid — Verify Now</span>
+            </button>
+
+            <div id="verifyStatusBox" class="status-box" role="status" aria-live="polite"></div>
+          </section>
+
+          <section class="panel">
+            <h2 class="section-title" style="text-align:center;margin-bottom:14px;">Scan or Save QR Code</h2>
+            <div class="qr-wrap">
+              <div class="qr-frame">
+                <img id="qrImage" src="" alt="UPI QR Code" referrerpolicy="no-referrer" />
+              </div>
+              <button type="button" id="downloadQrBtn" class="btn-secondary">
+                <span>Save QR Image (Scan from Gallery)</span>
+              </button>
+              <p class="qr-caption">
+                In PhonePe / GPay / Paytm, tap <strong>Scan QR → Upload from Gallery</strong> (works cleanly up to ₹2,000) or scan with another phone. Exact amount: <strong id="qrAmountText" class="mono" style="color:#F4F4F5;"></strong>
+              </p>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="footer-links">
+      <span id="footerOrderLine">BLAZE VIP</span>
+      <div style="display:flex;gap:16px;">
+        <a id="footerBotLink" href="https://t.me/GulamHussainAttari">Telegram Bot</a>
+        <a id="footerSupportLink" href="https://t.me/GulamHussainAttari">Support (@GulamHussainAttari)</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function() {
+      const BOOT = {"mode":"static","apiParts":["aHR0cHM6Ly9s","b2NhbGhvc3Q6","MzAwMA=="],"brandName":"BLAZE VIP","logoUrl":"https://localhost:3000/assets/aistudio/file_00000000f9848211a74a9da2aa6a46a9_cbc062de.png","supportUser":"GulamHussainAttari","initialOrder":null};
+      const API_BASE = BOOT.apiParts && BOOT.apiParts.length ? atob(BOOT.apiParts.join('')) : '';
+      let cfg = BOOT.initialOrder || null;
+      let payMode = cfg ? (cfg.defaultMode || 'safe') : 'safe';
+      let isChecking = false;
+      let timerHandle = null;
+      let pollHandle = null;
+
+      const isAndroid = /android/i.test(navigator.userAgent || '');
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+
+      const timerEl = document.getElementById('timerDisplay');
+      const modeSafeBtn = document.getElementById('modeSafeBtn');
+      const modeIntentBtn = document.getElementById('modeIntentBtn');
+      const modeHint = document.getElementById('modeHint');
+      const guideBanner = document.getElementById('launchGuideBanner');
+      const qrImg = document.getElementById('qrImage');
+      const utrInput = document.getElementById('utrInput');
+      const verifyBtn = document.getElementById('verifyNowBtn');
+      const statusBox = document.getElementById('verifyStatusBox');
+
+      function showStatus(kind, msg) {
+        if (!statusBox) return;
+        statusBox.className = 'status-box show ' + kind;
+        statusBox.textContent = msg;
+      }
+
+      function showGuide(htmlText) {
+        if (!guideBanner) return;
+        guideBanner.className = 'guide-banner show';
+        guideBanner.innerHTML = htmlText;
+      }
+
+      function safeCopyText(text) {
+        return new Promise((resolve) => {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => resolve(true)).catch(() => fallbackCopy(text, resolve));
+          } else {
+            fallbackCopy(text, resolve);
+          }
+        });
+      }
+
+      function fallbackCopy(text, resolve) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          resolve(Boolean(ok));
+        } catch {
+          resolve(false);
+        }
+      }
+
+      function copyWithFeedback(text, btn, idleLabel) {
+        safeCopyText(text).then((ok) => {
+          if (ok && btn) {
+            btn.textContent = 'Copied ✓';
+            btn.classList.add('copied');
+            setTimeout(() => {
+              btn.textContent = idleLabel;
+              btn.classList.remove('copied');
+            }, 1800);
+          } else {
+            showStatus('warn', 'Copy manually: ' + text);
+          }
+        });
+      }
+
+      function setMode(nextMode) {
+        payMode = nextMode;
+        modeSafeBtn?.classList.toggle('active', payMode === 'safe');
+        modeIntentBtn?.classList.toggle('active', payMode === 'intent');
+        if (!cfg) return;
+        if (qrImg) qrImg.src = payMode === 'intent' && !cfg.isPersonalVpa ? cfg.qrExactUrl : cfg.qrP2PUrl;
+        if (modeHint) {
+          if (payMode === 'safe') {
+            modeHint.innerHTML =
+              '<strong>Fixes PhonePe / GPay "Declined for security reasons":</strong> Automatically copies <strong>' +
+              escapeClient(cfg.upiId) +
+              '</strong> and opens your UPI app directly — paste UPI ID' +
+              (cfg.mobileNumber ? ' (or number <strong>' + escapeClient(cfg.mobileNumber) + '</strong>)' : '') +
+              ' &amp; pay exact <strong>₹' +
+              escapeClient(cfg.amountCompact) +
+              '</strong>.';
+          } else {
+            modeHint.innerHTML =
+              '<strong>Direct UPI Intent:</strong> Works smoothly inside <strong>FamPay</strong> or with verified Merchant UPI IDs. If PhonePe/GPay shows a security decline on personal <code>@fam</code> IDs, use <strong>Zero-Decline (Copy &amp; Open App)</strong>.';
+          }
+        }
+      }
+
+      function escapeClient(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function buildLauncherLink(appKey) {
+        const pkgMap = {
+          phonepe: 'com.phonepe.app',
+          gpay: 'com.google.android.apps.nbu.paisa.user',
+          paytm: 'net.one97.paytm',
+          fampay: 'com.fampay.in',
+          bhim: 'in.org.npci.upiapp',
+        };
+        const iosSchemeMap = {
+          phonepe: 'phonepe://',
+          gpay: 'gpay://',
+          paytm: 'paytmmp://',
+          fampay: 'fampay://',
+          bhim: 'bhim://',
+        };
+        const pkg = pkgMap[appKey];
+
+        // If user selected Safe Mode AND app is PhonePe/GPay/Paytm/BHIM (or personal VPA), open app cleanly WITHOUT upi://pay intent so NPCI never declines it!
+        const useCleanAppOpen = payMode === 'safe' && appKey !== 'any' && !(appKey === 'fampay' && !cfg.isPersonalVpa);
+
+        if (useCleanAppOpen) {
+          if (isAndroid && pkg) {
+            return 'intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=' + pkg + ';end';
+          }
+          if (isIOS && iosSchemeMap[appKey]) {
+            return iosSchemeMap[appKey];
+          }
+        }
+
+        // Direct UPI Intent (for FamPay / Merchant VPAs / "Other App" chooser)
+        const q = cfg.isPersonalVpa ? cfg.p2pSafeQuery : cfg.autoAmountQuery;
+        if (isAndroid) {
+          if (pkg) {
+            return 'intent://pay?' + q + '#Intent;scheme=upi;package=' + pkg + ';end';
+          }
+          return 'intent://pay?' + q + '#Intent;scheme=upi;end';
+        }
+        if (isIOS) {
+          if (appKey === 'phonepe') return 'phonepe://pay?' + q;
+          if (appKey === 'gpay') return 'gpay://upi/pay?' + q;
+          if (appKey === 'paytm') return 'paytmmp://pay?' + q;
+          return 'upi://pay?' + q;
+        }
+        return 'upi://pay?' + q;
+      }
+
+      function launchApp(appKey) {
+        if (!cfg) return;
+        const appNames = { phonepe: 'PhonePe', gpay: 'Google Pay', paytm: 'Paytm', fampay: 'FamPay', bhim: 'BHIM', any: 'UPI App' };
+        const label = appNames[appKey] || 'UPI App';
+
+        // Always copy UPI ID to clipboard before launching so user can paste immediately in 1 tap!
+        safeCopyText(cfg.upiId).then(() => {
+          const copyBtn = document.getElementById('copyUpiBtn');
+          if (copyBtn) {
+            copyBtn.textContent = 'Copied ✓';
+            copyBtn.classList.add('copied');
+            setTimeout(() => {
+              copyBtn.textContent = 'Copy UPI ID';
+              copyBtn.classList.remove('copied');
+            }, 2500);
+          }
+
+          if (payMode === 'safe' && appKey !== 'any') {
+            showGuide(
+              '<strong>✓ UPI ID copied (' + escapeClient(cfg.upiId) + ')!</strong> Opening <strong>' + label + '</strong>...<br>' +
+              '1. Tap <strong>To Mobile / UPI ID</strong> inside ' + label + ' &amp; <strong>Paste</strong>.<br>' +
+              '2. Pay exact <strong>₹' + escapeClient(cfg.amountCompact) + '</strong>, then return here and tap <strong>I Have Paid — Verify Now</strong>.'
+            );
+          } else {
+            showGuide(
+              'Opening <strong>' + label + '</strong> (UPI ID <strong>' + escapeClient(cfg.upiId) + '</strong> also copied as backup). If your app shows a security decline on personal <code>@fam</code> IDs, switch to <strong>Zero-Decline (Copy &amp; Open App)</strong> mode above.'
+            );
+          }
+
+          const target = buildLauncherLink(appKey);
+          setTimeout(() => {
+            window.location.href = target;
+          }, 120);
+        });
+      }
+
+      function switchToVerified(utrText, customMsg) {
+        document.getElementById('loadingView')?.classList.add('hidden');
+        document.getElementById('activeCheckout')?.classList.add('hidden');
+        document.getElementById('expiredView')?.classList.add('hidden');
+        document.getElementById('verifiedView')?.classList.remove('hidden');
+        if (customMsg) {
+          const desc = document.getElementById('verifiedDesc');
+          if (desc) desc.textContent = customMsg;
+        }
+        if (utrText) {
+          const utrLine = document.getElementById('verifiedUtrLine');
+          if (utrLine) utrLine.textContent = 'Verified UTR: ' + utrText;
+        }
+        if (timerEl) {
+          timerEl.textContent = 'PAID';
+          timerEl.classList.remove('urgent');
+        }
+      }
+
+      function switchToExpired() {
+        document.getElementById('loadingView')?.classList.add('hidden');
+        document.getElementById('activeCheckout')?.classList.add('hidden');
+        document.getElementById('verifiedView')?.classList.add('hidden');
+        document.getElementById('expiredView')?.classList.remove('hidden');
+        if (timerEl) {
+          timerEl.textContent = 'EXPIRED';
+          timerEl.classList.add('urgent');
+        }
+      }
+
+      function showFatalError(title, desc) {
+        document.getElementById('loadingView')?.classList.add('hidden');
+        document.getElementById('activeCheckout')?.classList.add('hidden');
+        document.getElementById('verifiedView')?.classList.add('hidden');
+        document.getElementById('expiredView')?.classList.add('hidden');
+        document.getElementById('errorView')?.classList.remove('hidden');
+        const t = document.getElementById('errorTitle');
+        const d = document.getElementById('errorDesc');
+        if (t) t.textContent = title;
+        if (d) d.textContent = desc;
+      }
+
+      function hydrateOrder(orderData) {
+        cfg = orderData;
+        payMode = cfg.defaultMode || 'safe';
+
+        document.title = 'Pay ₹' + cfg.amountCompact + ' · ' + (cfg.brandName || BOOT.brandName);
+        const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        setTxt('brandTitleText', (cfg.brandName || BOOT.brandName) + ' Pay');
+        setTxt('topOrderId', '#' + cfg.orderId);
+        setTxt('orderTitleEl', cfg.orderTitle || 'VIP Order');
+        setTxt('amountValueEl', '₹' + cfg.amountFixed);
+        setTxt('copyAmountBtn', 'Copy ₹' + cfg.amountCompact);
+        setTxt('upiIdDisplay', cfg.upiId);
+        setTxt('payeeNameInline', cfg.payeeName);
+        setTxt('qrAmountText', '₹' + cfg.amountFixed);
+        setTxt('footerOrderLine', 'Order #' + cfg.orderId + ' · ' + (cfg.brandName || BOOT.brandName));
+
+        if (cfg.mobileNumber) {
+          setTxt('mobileDisplay', cfg.mobileNumber);
+          document.getElementById('mobileRow')?.classList.remove('hidden');
+        } else {
+          document.getElementById('mobileRow')?.classList.add('hidden');
+        }
+
+        if (cfg.logoUrl) {
+          const logoImg = document.getElementById('brandLogoImg');
+          if (logoImg) { logoImg.src = cfg.logoUrl; logoImg.style.display = ''; }
+        }
+        if (cfg.returnBotUrl) {
+          ['verifiedReturnBtn', 'expiredReturnBtn', 'footerBotLink'].forEach((id) => {
+            const a = document.getElementById(id);
+            if (a) a.href = cfg.returnBotUrl;
+          });
+        }
+        if (cfg.supportUser) {
+          setTxt('expiredSupportHandle', '@' + cfg.supportUser);
+          const sup = document.getElementById('footerSupportLink');
+          if (sup) { sup.href = 'https://t.me/' + cfg.supportUser; sup.textContent = 'Support (@' + cfg.supportUser + ')'; }
+          const eb = document.getElementById('errorBackLink');
+          if (eb) eb.href = 'https://t.me/' + cfg.supportUser;
+        }
+
+        document.getElementById('loadingView')?.classList.add('hidden');
+        setMode(payMode);
+
+        if (cfg.alreadyVerified) {
+          switchToVerified(cfg.verifiedUtr || '', 'Order #' + cfg.orderId + ' for ₹' + cfg.amountFixed + ' has been confirmed.');
+          return;
+        }
+        if (cfg.isExpired) {
+          switchToExpired();
+          return;
+        }
+
+        document.getElementById('activeCheckout')?.classList.remove('hidden');
+        startTimersAndPolling();
+      }
+
+      function startTimersAndPolling() {
+        if (timerHandle) clearInterval(timerHandle);
+        if (pollHandle) clearInterval(pollHandle);
+
+        function updateTimer() {
+          if (!cfg) return;
+          const leftMs = Math.max(0, cfg.expiresAtMs - Date.now());
+          const totalSec = Math.floor(leftMs / 1000);
+          const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+          const secs = String(totalSec % 60).padStart(2, '0');
+          if (timerEl) {
+            timerEl.textContent = mins + ':' + secs;
+            timerEl.classList.toggle('urgent', totalSec <= 60);
+          }
+          if (leftMs <= 0 && !cfg.alreadyVerified) {
+            cfg.isExpired = true;
+            switchToExpired();
+          }
+        }
+        updateTimer();
+        timerHandle = setInterval(updateTimer, 1000);
+
+        pollHandle = setInterval(async () => {
+          if (!cfg || cfg.alreadyVerified || cfg.isExpired || isChecking) return;
+          try {
+            const res = await fetch(API_BASE + '/api/v1/pay/' + encodeURIComponent(cfg.orderId) + '/status');
+            const data = await res.json();
+            if (data && data.verified) {
+              cfg.alreadyVerified = true;
+              switchToVerified(data.utr || '', 'Payment confirmed! Returning to Telegram will show your updated balance / key.');
+            } else if (data && data.expired) {
+              cfg.isExpired = true;
+              switchToExpired();
+            }
+          } catch {}
+        }, 12000);
+      }
+
+      modeSafeBtn?.addEventListener('click', () => setMode('safe'));
+      modeIntentBtn?.addEventListener('click', () => setMode('intent'));
+
+      document.querySelectorAll('[data-upi-app]').forEach((btn) => {
+        btn.addEventListener('click', () => launchApp(btn.getAttribute('data-upi-app') || 'any'));
+      });
+
+      const copyUpiBtn = document.getElementById('copyUpiBtn');
+      copyUpiBtn?.addEventListener('click', () => cfg && copyWithFeedback(cfg.upiId, copyUpiBtn, 'Copy UPI ID'));
+      const copyMobileBtn = document.getElementById('copyMobileBtn');
+      copyMobileBtn?.addEventListener('click', () => cfg?.mobileNumber && copyWithFeedback(cfg.mobileNumber, copyMobileBtn, 'Copy Number'));
+      const copyAmtBtn = document.getElementById('copyAmountBtn');
+      copyAmtBtn?.addEventListener('click', () => cfg && copyWithFeedback(cfg.amountCompact, copyAmtBtn, 'Copy ₹' + cfg.amountCompact));
+
+      const downloadQrBtn = document.getElementById('downloadQrBtn');
+      downloadQrBtn?.addEventListener('click', async () => {
+        if (!cfg || !qrImg?.src) return;
+        downloadQrBtn.textContent = 'Saving QR...';
+        try {
+          const resp = await fetch(qrImg.src);
+          const blob = await resp.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'UPI-QR-' + cfg.orderId + '.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          downloadQrBtn.textContent = 'QR Saved ✓ (Open PhonePe → Scan Gallery)';
+          setTimeout(() => { downloadQrBtn.textContent = 'Save QR Image (Scan from Gallery)'; }, 3000);
+        } catch {
+          window.open(qrImg.src, '_blank', 'noopener');
+          downloadQrBtn.textContent = 'Save QR Image (Scan from Gallery)';
+        }
+      });
+
+      utrInput?.addEventListener('input', () => {
+        utrInput.value = utrInput.value.replace(/[^0-9]/g, '').slice(0, 12);
+      });
+
+      async function verifyNow() {
+        if (!cfg || isChecking || cfg.alreadyVerified || cfg.isExpired) return;
+        const utr = (utrInput?.value || '').trim();
+        if (utr && utr.length !== 12) {
+          showStatus('err', 'Please enter all 12 numeric digits of your UTR, or leave the field blank to auto-match by amount.');
+          return;
+        }
+        isChecking = true;
+        if (verifyBtn) {
+          verifyBtn.disabled = true;
+          verifyBtn.textContent = 'Checking Gmail Receipts...';
+        }
+        showStatus('warn', 'Scanning FamPay / UPI credit alerts in Gmail...');
+
+        try {
+          const res = await fetch(API_BASE + '/api/v1/pay/' + encodeURIComponent(cfg.orderId) + '/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ utr }),
+          });
+          const data = await res.json();
+          if (data && data.verified) {
+            cfg.alreadyVerified = true;
+            switchToVerified(data.utr || utr, data.message);
+            return;
+          }
+          if (data && data.status === 'EXPIRED') {
+            cfg.isExpired = true;
+            switchToExpired();
+            return;
+          }
+          const kind = data?.status === 'DUPLICATE_UTR' || data?.status === 'GMAIL_ERROR' ? 'err' : 'warn';
+          showStatus(kind, data?.message || 'Payment not found in Gmail yet. Wait 10 seconds after paying and tap Verify again.');
+        } catch {
+          showStatus('err', 'Network error while verifying. Please tap Verify again.');
+        } finally {
+          isChecking = false;
+          if (verifyBtn) {
+            verifyBtn.disabled = false;
+            verifyBtn.textContent = 'I Have Paid — Verify Now';
+          }
+        }
+      }
+      verifyBtn?.addEventListener('click', verifyNow);
+
+      // Initialize either from server-rendered payload OR fetch live via ?o=ORD-XXXX on static GitHub Pages / Custom Domain
+      if (cfg) {
+        hydrateOrder(cfg);
+      } else {
+        const params = new URLSearchParams(window.location.search || '');
+        const hashId = String(window.location.hash || '').replace(/^#/?/, '').trim();
+        const pathParts = window.location.pathname.split('/').filter(Boolean);
+        const pathOrder = pathParts.length >= 2 && pathParts[pathParts.length - 2] === 'pay' ? pathParts[pathParts.length - 1] : '';
+        const orderId = (params.get('o') || params.get('order') || params.get('id') || hashId || pathOrder || '').trim();
+
+        if (!orderId || !/^[a-zA-Z0-9_-]{1,64}$/.test(orderId)) {
+          showFatalError('Missing Order ID', 'Open this checkout using the payment button inside our Telegram bot.');
+        } else {
+          fetch(API_BASE + '/api/v1/pay/' + encodeURIComponent(orderId) + '/details')
+            .then((r) => r.json().then((d) => ({ ok: r.ok, data: d })))
+            .then(({ ok, data }) => {
+              if (!ok || !data || !data.ok) {
+                showFatalError('Order Not Found', data?.error || 'Could not find Order #' + orderId + '. Please create a fresh order in Telegram.');
+                return;
+              }
+              hydrateOrder(data);
+            })
+            .catch(() => {
+              showFatalError('Connection Error', 'Unable to reach the payment server right now. Please refresh or return to Telegram.');
+            });
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
